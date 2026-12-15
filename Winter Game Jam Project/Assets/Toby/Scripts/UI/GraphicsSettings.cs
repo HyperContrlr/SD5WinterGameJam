@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 public class GraphicsSettings : MonoBehaviour
 {
-    [SerializeField] private Toggle fullscreenTog, vsyncTog, playerVolumeTog;
+    [SerializeField] private Toggle fullscreenTog, vsyncTog;
 
     [SerializeField] private List<ResItem> resolutions;
 
@@ -16,14 +16,6 @@ public class GraphicsSettings : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        if (PlayerPrefs.GetInt("Player Sounds") == 0)
-        {
-            playerVolumeTog.isOn = false;
-        }
-        else
-        {
-            playerVolumeTog.isOn = true;
-        }
         fullscreenTog.isOn = Screen.fullScreen;
 
         if (QualitySettings.vSyncCount == 0)
@@ -64,18 +56,6 @@ public class GraphicsSettings : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-    }
-
-    public void PlayerSounds()
-    {
-        if (playerVolumeTog.isOn == false)
-        {
-            PlayerPrefs.SetInt("Player Sounds", 0);
-        }
-        else
-        {
-            PlayerPrefs.SetInt("Player Sounds", 1);
-        }
     }
     public void ResLeft()
     {
