@@ -1,0 +1,21 @@
+using UnityEngine;
+
+[CreateAssetMenu(fileName = "Enemies", menuName = "Scriptable Objects/Enemies")]
+public class Enemies : ScriptableObject
+{
+    public enum AttackType
+    {
+        Quarter,
+        Eighth,
+        Whole,
+        Half,
+        Sixteenth,
+        Rest,
+        Beamed
+    }
+    [SerializeField] public float speed, distanceToAttack, health, maxSpeed, hitboxHeldTime;
+    [SerializeField] public int maxBeats, beatIncrease;
+    [SerializeField] public bool isRanged;
+
+    [SerializeField] public AttackType type;
+}
