@@ -11,7 +11,7 @@ public class EnemyController : MonoBehaviour
     [SerializeField] public Transform target;
     [SerializeField] public Enemies enemyData;
     [SerializeField] public float nextWaypointDistance = 3f;
-    [SerializeField] public float bpm, slerp, beatInterval, metronome;
+    [SerializeField] public float bpm, slerp, beatInterval, metronome, health;
 
     [SerializeField] public int currentBeat;
     [SerializeField] private GameObject hitBox;
@@ -28,14 +28,40 @@ public class EnemyController : MonoBehaviour
     [SerializeField] public bool isAttacking;
 
     [SerializeField] public GameObject player;
+
+    [SerializeField] public GameObject enemyToSpawn;
     public AudioSource attack;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    [SerializeField] public Vector3 offset, offset2;
+    [ContextMenu("Kill")]
+    public void Kill()
+    {
+        health = 0;
+    }
     void OnDestroy()
     {
+        if (enemyData.type == Enemies.AttackType.Beamed)
+        {
+            for (int i = 0; i < enemyData.splitAmount; i++)
+            {
+                if (i == 0)
+                {
+                    Instantiate(enemyToSpawn, transform.position, Quaternion.identity);
+                }
+                if (i == 1)
+                {
+                    Instantiate(enemyToSpawn, transform.position + offset, Quaternion.identity);
+                }
+                if (i == 2)
+                {
+                    Instantiate(enemyToSpawn, transform.position + offset2, Quaternion.identity);
+                }
+            }
+        }
     }
     void Start()
     {
+        health = enemyData.health;
         if (enemyData.type == Enemies.AttackType.Half)
         {
             bpm = bpm / 2;
@@ -68,12 +94,11 @@ public class EnemyController : MonoBehaviour
         Metronome();
         float playerDistance = Vector2.Distance(rb.position, player.gameObject.transform.position);
         Following();
-        if (enemyData.health <= 0)
+        if (health <= 0)
         {
             Destroy(gameObject);
         }
     }
-
     public void Following()
     {
         if (path == null)
@@ -112,6 +137,7 @@ public class EnemyController : MonoBehaviour
         {
             if (!enemyData.isRanged)
             {
+                rb.linearVelocity = Vector2.zero;
                 hitBox.SetActive(true);
                 if (enemyData.type != Enemies.AttackType.Whole)
                 StartCoroutine(AttackBuffer());
@@ -129,13 +155,19 @@ public class EnemyController : MonoBehaviour
         hitBox.SetActive(false);
         isAttacking = false;
     }
+
+    public void ChangeBPM(float change)
+    {
+        bpm = change;
+        bpm = 60 / bpm;
+    }
     public void Metronome()
     {
         metronome += Time.deltaTime;
 
         if (metronome >= beatInterval)
         {
-            if (enemyData.type == Enemies.AttackType.Whole)
+            if (enemyData.type == Enemies.AttackType.Whole || enemyData.type == Enemies.AttackType.Rest)
             {
                 metronome -= beatInterval;
                 if (currentBeat < enemyData.maxBeats)

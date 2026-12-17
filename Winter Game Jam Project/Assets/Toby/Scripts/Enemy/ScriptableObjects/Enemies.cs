@@ -14,7 +14,7 @@ public class Enemies : ScriptableObject
         Beamed
     }
     [SerializeField] public float speed, distanceToAttack, health, maxSpeed, hitboxHeldTime;
-    [SerializeField] public int maxBeats, beatIncrease;
+    [SerializeField] public int maxBeats, beatIncrease, splitAmount;
     [SerializeField] public bool isRanged;
 
     [SerializeField] public AttackType type;
