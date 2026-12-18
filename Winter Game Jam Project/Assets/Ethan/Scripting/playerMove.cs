@@ -9,7 +9,7 @@ public class playerMove : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        rb.linearVelocity = new Vector3(Input.GetAxis("Horizontal") * moveSpeed, rb.linearVelocity.y, Input.GetAxis("Vertical") * moveSpeed);
+        rb.linearVelocity = new Vector3(Input.GetAxis("Horizontal") * moveSpeed, Input.GetAxis("Vertical") * moveSpeed);
         if (Input.GetAxis("Horizontal") > 0) isLeft = false;
         else if (Input.GetAxis("Horizontal") < 0) isLeft = true;
         if (Input.GetAxis("Vertical") > 0) isUp = true;

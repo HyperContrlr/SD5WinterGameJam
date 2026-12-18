@@ -23,7 +23,7 @@ public class actionScript : MonoBehaviour
     }
     private void Update()
     {
-        //Debug.Log(wantsToAttack);
+        Debug.Log(wantsToAttack);
         if (Input.GetKeyDown(KeyCode.Space))
         {
             WantsToAttack = true;
