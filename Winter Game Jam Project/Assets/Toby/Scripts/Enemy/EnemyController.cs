@@ -11,10 +11,10 @@ public class EnemyController : MonoBehaviour
     [SerializeField] public Transform target;
     [SerializeField] public Enemies enemyData;
     [SerializeField] public float nextWaypointDistance = 3f;
-    [SerializeField] public float bpm, slerp, beatInterval, metronome, health;
-
+    [SerializeField] public float bpm, beatInterval, metronome, health;
+    [SerializeField] public AudioSource hurt, attack, move;
     [SerializeField] public int currentBeat;
-    [SerializeField] private GameObject hitBox;
+    [SerializeField] public List<GameObject> hitboxes;
     private Path path;
 
     private int currentWaypoint = 0;
@@ -30,8 +30,6 @@ public class EnemyController : MonoBehaviour
     [SerializeField] public GameObject player;
 
     [SerializeField] public GameObject enemyToSpawn;
-    public AudioSource attack;
-
     [SerializeField] public Vector3 offset, offset2;
     [ContextMenu("Kill")]
     public void Kill()
@@ -90,6 +88,7 @@ public class EnemyController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        Look();
         rb.linearVelocity = Vector2.ClampMagnitude(rb.linearVelocity, enemyData.maxSpeed);
         Metronome();
         float playerDistance = Vector2.Distance(rb.position, player.gameObject.transform.position);
@@ -98,6 +97,13 @@ public class EnemyController : MonoBehaviour
         {
             Destroy(gameObject);
         }
+    }
+    public void Look()
+    {
+        Vector3 look = transform.InverseTransformPoint(target.transform.position);
+        float angle = Mathf.Atan2(look.y, look.x) * Mathf.Rad2Deg - 90;
+
+        transform.Rotate(0, 0, angle);
     }
     public void Following()
     {
@@ -118,7 +124,7 @@ public class EnemyController : MonoBehaviour
 
         Vector2 direction = ((Vector2)path.vectorPath[currentWaypoint] - rb.position).normalized;
 
-        rb.linearVelocity = Vector2.Lerp(rb.linearVelocity, direction * enemyData.speed, Time.deltaTime * slerp);
+        rb.linearVelocity = Vector2.Lerp(rb.linearVelocity, direction * enemyData.speed, Time.deltaTime * enemyData.slerp);
 
         float distance = Vector2.Distance(rb.position, path.vectorPath[currentWaypoint]);
 
@@ -130,6 +136,10 @@ public class EnemyController : MonoBehaviour
         }
     }
 
+    public void Hurt()
+    {
+        hurt.Play();
+    }
     public void Attack()
     {
         float targetDistance = Vector2.Distance(rb.position, player.gameObject.transform.position);
@@ -137,22 +147,26 @@ public class EnemyController : MonoBehaviour
         {
             if (!enemyData.isRanged)
             {
+                attack.Play();
                 rb.linearVelocity = Vector2.zero;
-                hitBox.SetActive(true);
+                GameObject currentHitbox = hitboxes[0];
+                currentHitbox.SetActive(true);
                 if (enemyData.type != Enemies.AttackType.Whole)
-                StartCoroutine(AttackBuffer());
+                StartCoroutine(AttackBuffer(currentHitbox));
             }
             else
             {
+                attack.Play();
                 rb.linearVelocity = Vector2.zero;
             }
         }
     }
 
-    public IEnumerator AttackBuffer()
+    public IEnumerator AttackBuffer(GameObject hitbox)
     {
         yield return new WaitForSeconds(enemyData.hitboxHeldTime);
-        hitBox.SetActive(false);
+        Statics.Move(hitboxes, hitboxes.IndexOf(hitboxes[0]), hitboxes.IndexOf(hitboxes.Last()));
+        hitbox.SetActive(false);
         isAttacking = false;
     }
 
@@ -182,7 +196,7 @@ public class EnemyController : MonoBehaviour
                 }
                 else if (currentBeat >= enemyData.maxBeats && isAttacking)
                 {
-                    hitBox.SetActive(false);
+                    hitboxes[0].SetActive(false);
                     isAttacking = false;
                     currentBeat = 0;
                 }

@@ -17,6 +17,7 @@ MonoBehaviour:
   health: 40
   maxSpeed: 4
   hitboxHeldTime: 0.5
+  slerp: 1
   maxBeats: 4
   beatIncrease: 2
   splitAmount: 2

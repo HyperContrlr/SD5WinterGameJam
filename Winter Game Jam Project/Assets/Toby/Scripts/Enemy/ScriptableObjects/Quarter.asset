@@ -12,12 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4ff0826a6bc582f44be18b82abf81a88, type: 3}
   m_Name: Quarter
   m_EditorClassIdentifier: Assembly-CSharp::Enemies
-  speed: 4
-  distanceToAttack: 2
+  speed: 2
+  distanceToAttack: 2.5
   health: 40
   maxSpeed: 4
   hitboxHeldTime: 1
+  slerp: 5
   maxBeats: 4
   beatIncrease: 1
+  splitAmount: 0
   isRanged: 0
   type: 0
