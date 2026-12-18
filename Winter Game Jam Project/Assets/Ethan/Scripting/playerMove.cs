@@ -3,7 +3,7 @@ using UnityEngine;
 public class playerMove : MonoBehaviour
 {
     [SerializeField] private float moveSpeed;
-    [SerializeField] private Rigidbody rb;
+    [SerializeField] private Rigidbody2D rb;
     private bool isLeft = false;
     private bool isUp = false;
     // Update is called once per frame
