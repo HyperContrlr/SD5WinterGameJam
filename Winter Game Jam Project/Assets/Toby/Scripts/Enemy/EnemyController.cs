@@ -5,15 +5,17 @@ using System.Linq;
 using Unity.VisualScripting;
 using UnityEngine;
 using static UnityEngine.ParticleSystem;
+using static UnityEngine.Rendering.DebugUI;
 
 public class EnemyController : MonoBehaviour
 {
     [SerializeField] public Transform target;
+    [SerializeField] public List<Transform> firePoints;
     [SerializeField] public Enemies enemyData;
     [SerializeField] public float nextWaypointDistance = 3f;
-    [SerializeField] public float bpm, beatInterval, metronome, health;
+    [SerializeField] public float bpm, beatInterval, metronome, health, targetDistance;
     [SerializeField] public AudioSource hurt, attack, move;
-    [SerializeField] public int currentBeat;
+    [SerializeField] public int currentBeat, laserCount;
     [SerializeField] public List<GameObject> hitboxes;
     private Path path;
 
@@ -21,14 +23,18 @@ public class EnemyController : MonoBehaviour
 
     private bool reachedEndOfPath = false;
 
+    private RaycastHit2D hit, hit2;
+
+    [SerializeField] LayerMask enemy;
     public Seeker seeker;
     private Rigidbody2D rb;
     private GameObject tempObject;
 
-    [SerializeField] public bool isAttacking;
+    [SerializeField] public Bullet bulletType;
+    [SerializeField] public bool isAttacking, isLaser, canShoot;
 
+    [SerializeField] public List<LineRenderer> lasers;
     [SerializeField] public GameObject player;
-
     [SerializeField] public GameObject enemyToSpawn;
     [SerializeField] public Vector3 offset, offset2;
     [ContextMenu("Kill")]
@@ -59,6 +65,7 @@ public class EnemyController : MonoBehaviour
     }
     void Start()
     {
+        canShoot = true;
         health = enemyData.health;
         if (enemyData.type == Enemies.AttackType.Half)
         {
@@ -86,12 +93,21 @@ public class EnemyController : MonoBehaviour
         }
     }
     // Update is called once per frame
+    public void OnDrawGizmos()
+    {
+      
+    }
+
+    private void FixedUpdate()
+    {
+      
+    }
     void Update()
     {
+        targetDistance = Vector2.Distance(rb.position, player.gameObject.transform.position);
         Look();
         rb.linearVelocity = Vector2.ClampMagnitude(rb.linearVelocity, enemyData.maxSpeed);
         Metronome();
-        float playerDistance = Vector2.Distance(rb.position, player.gameObject.transform.position);
         Following();
         if (health <= 0)
         {
@@ -100,10 +116,13 @@ public class EnemyController : MonoBehaviour
     }
     public void Look()
     {
-        Vector3 look = transform.InverseTransformPoint(target.transform.position);
-        float angle = Mathf.Atan2(look.y, look.x) * Mathf.Rad2Deg - 90;
+        if (!isLaser)
+        {
+            Vector3 look = transform.InverseTransformPoint(target.transform.position);
+            float angle = Mathf.Atan2(look.y, look.x) * Mathf.Rad2Deg - 90;
 
-        transform.Rotate(0, 0, angle);
+            transform.Rotate(0, 0, angle);
+        }
     }
     public void Following()
     {
@@ -121,18 +140,23 @@ public class EnemyController : MonoBehaviour
         {
             reachedEndOfPath = false;
         }
-
-        Vector2 direction = ((Vector2)path.vectorPath[currentWaypoint] - rb.position).normalized;
-
-        rb.linearVelocity = Vector2.Lerp(rb.linearVelocity, direction * enemyData.speed, Time.deltaTime * enemyData.slerp);
-
-        float distance = Vector2.Distance(rb.position, path.vectorPath[currentWaypoint]);
-
-        float targetDistance = Vector2.Distance(rb.position, player.gameObject.transform.position);
-
-        if (distance < nextWaypointDistance)
+        if (enemyData.isRanged && targetDistance <= enemyData.distanceToAttack)
         {
-            currentWaypoint++;
+            rb.linearVelocity = Vector2.zero;
+            return;
+        }
+        else
+        {
+            Vector2 direction = ((Vector2)path.vectorPath[currentWaypoint] - rb.position).normalized;
+
+            rb.linearVelocity = Vector2.Lerp(rb.linearVelocity, direction * enemyData.speed, Time.deltaTime * enemyData.slerp);
+
+            float distance = Vector2.Distance(rb.position, path.vectorPath[currentWaypoint]);
+
+            if (distance < nextWaypointDistance)
+            {
+                currentWaypoint++;
+            }
         }
     }
 
@@ -142,8 +166,7 @@ public class EnemyController : MonoBehaviour
     }
     public void Attack()
     {
-        float targetDistance = Vector2.Distance(rb.position, player.gameObject.transform.position);
-        if (targetDistance <= enemyData.distanceToAttack && isAttacking == true)
+        if (targetDistance <= enemyData.distanceToAttack && isAttacking)
         {
             if (!enemyData.isRanged)
             {
@@ -156,12 +179,102 @@ public class EnemyController : MonoBehaviour
             }
             else
             {
-                attack.Play();
-                rb.linearVelocity = Vector2.zero;
+                if (enemyData.type == Enemies.AttackType.Beamed)
+                {
+                    if (enemyData.type == Enemies.AttackType.Beamed && isAttacking && canShoot && !isLaser)
+                    {
+                        rb.linearVelocity = Vector2.zero;
+                        isLaser = true;
+                        if (laserCount == 1)
+                        {
+                            StartCoroutine(ShootLaser(lasers[0], firePoints[0]));   
+                        }
+                        if (laserCount > 1)
+                        {
+                            
+                            StartCoroutine(ShootMultipleLasers(lasers, firePoints));
+                        }
+                    }
+                }
+                else
+                {
+                    rb.linearVelocity = Vector2.zero;
+                    Shoot();
+                }
             }
         }
     }
 
+    public void Shoot()
+    {
+        if (canShoot == true)
+        {
+            attack.Play();
+            Instantiate(bulletType.bulletPattern, firePoints[0].position, firePoints[0].rotation);
+            isAttacking = false;
+            canShoot = false;
+            StartCoroutine(RangedAttackBuffer());
+        }
+    }
+
+    public IEnumerator ShootLaser(LineRenderer laser, Transform fire)
+    {
+        Vector2 direction = fire.transform.up;
+        RaycastHit2D hit = Physics2D.Raycast(fire.position, direction, Mathf.Infinity, enemy);
+        Vector2 endPoint = new Vector2();
+        if (hit.collider != null)
+        {
+            endPoint = hit.point;
+            Debug.Log($"Hit: + {hit.collider.name}");
+        }
+        else
+        {
+            endPoint = transform.position + (transform.up.normalized * 1000);
+        }
+        laser.SetPosition(0, fire.position);
+        laser.SetPosition(1, endPoint);
+        laser.gameObject.SetActive(true);
+
+        yield return new WaitForSeconds(enemyData.hitboxHeldTime);
+        laser.gameObject.SetActive(false);
+
+        yield return new WaitForSeconds(enemyData.laserCooldown);
+        isLaser = false;
+        isAttacking = false;
+        canShoot = true;
+    }
+    public IEnumerator ShootMultipleLasers(List<LineRenderer> lasers, List<Transform> fires)
+    {
+        int i = 0;
+        foreach (var laser in lasers)
+        {
+            Vector2 direction = fires[i].transform.up;
+            RaycastHit2D hit = Physics2D.Raycast(fires[i].position, direction, Mathf.Infinity, enemy);
+            
+            Vector2 endPoint = new Vector2();
+            if (hit.collider != null)
+            {
+                endPoint = hit.point;
+                Debug.Log($"Hit: + {hit.collider.name}");
+            }
+            else
+            {
+                endPoint = transform.position + (transform.up.normalized * 1000);
+            }
+            laser.SetPosition(0, fires[i].position);
+            laser.SetPosition(1, endPoint);
+            laser.gameObject.SetActive(true);
+            i++;
+        }
+        yield return new WaitForSeconds(enemyData.hitboxHeldTime);
+        foreach (var laser in lasers)
+        laser.gameObject.SetActive(false);
+
+        yield return new WaitForSeconds(enemyData.laserCooldown);
+        isLaser = false;
+        isAttacking = false;
+        canShoot = true;
+    }
     public IEnumerator AttackBuffer(GameObject hitbox)
     {
         yield return new WaitForSeconds(enemyData.hitboxHeldTime);
@@ -169,7 +282,11 @@ public class EnemyController : MonoBehaviour
         hitbox.SetActive(false);
         isAttacking = false;
     }
-
+    public IEnumerator RangedAttackBuffer()
+    {
+        yield return new WaitForSeconds(enemyData.hitboxHeldTime);
+        canShoot = true;
+    }
     public void ChangeBPM(float change)
     {
         bpm = change;
