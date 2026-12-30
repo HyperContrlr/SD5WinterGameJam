@@ -422,7 +422,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cd344a7c41932354298999cbe8b09958, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Cameramove
-  target: {fileID: 0}
+  target: {fileID: 614495853}
   offset: {x: 0, y: 0, z: -10}
   smoothFactor: 5
 --- !u!114 &716814036
